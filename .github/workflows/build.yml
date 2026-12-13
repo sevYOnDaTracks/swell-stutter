@@ -11,6 +11,19 @@ jobs:
         run: cmake -S . -B build -A x64
       - name: Build VST3
         run: cmake --build build --config Release --parallel 3 --target SwellStutter_VST3
+      - name: Check static MSVC runtime (no VCRUNTIME/MSVCP dependency)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath
+          $dumpbin = (Get-ChildItem "$vs\VC\Tools\MSVC\*\bin\Hostx64\x64\dumpbin.exe" | Select-Object -First 1).FullName
+          $bins = @(Get-ChildItem build -Recurse -File -Include *.vst3,*.exe | Where-Object { $_.FullName -match '_artefacts' -and ($_.Extension -eq '.exe' -or $_.FullName -match 'x86_64-win') })
+          if ($bins.Count -eq 0) { throw "No built plugin binary found" }
+          foreach ($b in $bins) {
+            $deps = & $dumpbin /dependents $b.FullName
+            Write-Output "== $($b.FullName)"; $deps | Select-String '\.dll' | Write-Output
+            if ($deps -match 'VCRUNTIME|MSVCP|api-ms-win-crt') { throw "$($b.Name) depends on the MSVC runtime DLLs" }
+          }
       - name: Package
         shell: pwsh
         run: |
@@ -20,4 +33,28 @@ jobs:
         with:
           name: Swell-Stutter-Windows
           path: package/Windows
+          if-no-files-found: error
+
+  macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure universal Mac
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release '-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64' -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0
+      - name: Build release
+        run: cmake --build build --config Release --parallel 3
+      - name: Sign and package macOS bundles
+        run: |
+          mkdir -p package
+          cd build/SwellStutter_artefacts/Release
+          for bundle in "AU/Swell Stutter.component" "VST3/Swell Stutter.vst3"; do
+            codesign --force --deep -s - "$bundle"
+            codesign --verify --deep --strict "$bundle"
+          done
+          ditto -c -k --keepParent VST3 ../../../package/Swell-Stutter-macOS-VST3.zip
+          ditto -c -k --keepParent AU ../../../package/Swell-Stutter-macOS-AU.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Swell-Stutter-macOS
+          path: package/*.zip
           if-no-files-found: error

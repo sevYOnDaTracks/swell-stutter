@@ -74,12 +74,13 @@ public:
     void paintButton (juce::Graphics&, bool highlighted, bool down) override;
     void setPrimary (bool p) { primary = p; repaint(); }
     void setRecording (bool r) { if (r != recording) { recording = r; repaint(); } }
+    void setStopIcon (bool s) { if (s != stopIcon) { stopIcon = s; repaint(); } }   // carré au lieu du triangle
     void mouseDown (const juce::MouseEvent&) override;
     void mouseDrag (const juce::MouseEvent&) override;
     std::function<void()> onDragOut;
 private:
     Icon icon;
-    bool primary = false, recording = false, dragStarted = false;
+    bool primary = false, recording = false, dragStarted = false, stopIcon = false;
 };
 
 class OverlayPanel : public juce::Component
@@ -96,7 +97,7 @@ protected:
     virtual void layoutContent (juce::Rectangle<int>) {}
 private:
     juce::String title;
-    juce::TextButton closeButton { "Close" };
+    juce::TextButton closeButton { swell::tr ("Close", "Fermer", "Cerrar") };
     juce::Rectangle<int> card, content;
     int cardHeight = 0;
 };
@@ -124,7 +125,7 @@ protected:
     void layoutContent (juce::Rectangle<int>) override;
 private:
     juce::OwnedArray<juce::TextButton> swatchButtons, scaleButtons;
-    juce::ToggleButton tooltipToggle { "Show tooltips" };
+    juce::ToggleButton tooltipToggle { swell::tr ("Show tooltips", "Afficher les bulles", "Mostrar consejos") };
     juce::Rectangle<int> colourLabel, scaleLabel;
     juce::Colour currentAccent;
     float currentScale = 1.0f;
@@ -187,16 +188,16 @@ private:
     std::array<Knob*, 3> fxKnobs { &chorus, &phone, &backverb };
     int page = 0;
 
-    juce::ToggleButton moreButton { "More" };
+    juce::ToggleButton moreButton { swell::tr ("More", "Plus", "Más") };
     juce::ToggleButton fxButton { "FX" };
     juce::TextButton menuButton;
     juce::TextButton presetButton;
     juce::String presetLabel;
 
     ClipView clip;
-    ActionButton captureButton { "Capture", ActionButton::Icon::record };
-    ActionButton playButton    { "Preview", ActionButton::Icon::play };
-    ActionButton dragButton    { "Drag to playlist", ActionButton::Icon::drag };
+    ActionButton captureButton { swell::tr ("Capture", "Capturer", "Capturar"), ActionButton::Icon::record };
+    ActionButton playButton    { swell::tr ("Preview", "Écouter", "Escuchar"), ActionButton::Icon::play };
+    ActionButton dragButton    { swell::tr ("Drag to playlist", "Glisser le clip", "Arrastrar clip"), ActionButton::Icon::drag };
     std::unique_ptr<juce::FileChooser> chooser;
 
     std::unique_ptr<HelpOverlay> help;

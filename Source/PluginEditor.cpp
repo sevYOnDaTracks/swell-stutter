@@ -248,7 +248,7 @@ void ActionButton::paintButton (Graphics& g, bool highlighted, bool down)
             break;
         case Icon::play:
             g.setColour (ink.withMultipliedAlpha (alpha));
-            if (getButtonText() == "Stop")
+            if (stopIcon)
                 g.fillRoundedRectangle (icon.reduced (2.0f), 1.5f);
             else
             {
@@ -324,7 +324,7 @@ void OverlayPanel::resized()
     layoutContent (content);
 }
 
-HelpOverlay::HelpOverlay() : OverlayPanel ("How it works")
+HelpOverlay::HelpOverlay() : OverlayPanel (swell::tr ("How it works", "Comment ça marche", "Cómo funciona"))
 {
     text.setMultiLine (true, true);
     text.setReadOnly (true);
@@ -333,7 +333,8 @@ HelpOverlay::HelpOverlay() : OverlayPanel ("How it works")
     text.setColour (TextEditor::backgroundColourId, SwellColours::panel);
     text.setColour (TextEditor::outlineColourId, Colours::transparentBlack);
     text.setBorder (BorderSize<int> (0));
-    const String help = fr (
+    // Une ligne courte sans point devient un titre : garder cette règle dans les trois langues.
+    const String help = swell::tr (
         "Swell Stutter makes the vocal stutter: I-I-I-I want, ta-ta-ta-ta.\n\n"
         "Make a clip\n"
         "Press Capture, then play your vocal in your DAW. Capture stops with playback.\n"
@@ -356,7 +357,55 @@ HelpOverlay::HelpOverlay() : OverlayPanel ("How it works")
         "With Backverb, the clip starts 1 beat early: drop it one beat before the word.\n\n"
         "Tips\n"
         "Every knob change makes a new clip by itself. Preview to listen.\n"
-        "Double-click a knob to reset it. Clips are saved in Music/Swell Stutter.");
+        "Double-click a knob to reset it. Clips are saved in Music/Swell Stutter.",
+
+        "Swell Stutter fait bégayer la voix : I-I-I-I want, ta-ta-ta-ta.\n\n"
+        "Créer un clip\n"
+        "Appuie sur Capturer, puis lance ta voix dans ton DAW. La capture s'arrête avec la lecture.\n"
+        "Tu peux aussi déposer un sample de voix sur la grande zone, ou cliquer dessus pour en charger un.\n"
+        "Swell trouve le premier mot et le hache en rythme avec ton tempo.\n"
+        "Un autre mot ? Clique dessus dans la bande au-dessus du clip : tu l'entends, et c'est lui qui est haché.\n"
+        "Glisse le clip dans ta playlist. C'est fait.\n\n"
+        "Potards\n"
+        "Rythme : la durée de chaque répétition, calée sur ton tempo (1/4 à 1/32, T = triolet).\n"
+        "Répétitions : combien de fois le mot est répété avant que la phrase continue.\n"
+        "Montée : les répétitions accélèrent de plus en plus, comme un build-up.\n"
+        "Hauteur : les répétitions montent en hauteur, jusqu'à la dernière.\n"
+        "Gate : 100 % = les répétitions se touchent. Plus bas = des coups plus courts et plus secs.\n\n"
+        "Plus\n"
+        "Mot : le mot haché (ou clique-le dans la bande). Fondu : les répétitions montent en volume.\n"
+        "Pan : les répétitions rebondissent à gauche et à droite. Sortie : le niveau du clip.\n\n"
+        "FX\n"
+        "Chorus, Téléphone (voix de téléphone) et Backverb (reverb inversée qui monte vers le mot).\n"
+        "Ils colorent seulement les répétitions : la phrase revient propre.\n"
+        "Avec Backverb, le clip commence 1 temps plus tôt : pose-le un temps avant le mot.\n\n"
+        "Astuces\n"
+        "Chaque changement de potard crée tout seul un nouveau clip. Écouter pour l'entendre.\n"
+        "Double-clic sur un potard pour le remettre à zéro. Les clips sont enregistrés dans Music/Swell Stutter.",
+
+        "Swell Stutter hace tartamudear la voz: I-I-I-I want, ta-ta-ta-ta.\n\n"
+        "Crear un clip\n"
+        "Pulsa Capturar y reproduce tu voz en el DAW. La captura se detiene con la reproducción.\n"
+        "También puedes soltar un sample de voz en la zona grande, o hacer clic en ella para cargar uno.\n"
+        "Swell encuentra la primera palabra y la trocea al ritmo de tu tempo.\n"
+        "¿Otra palabra? Haz clic en ella en la franja sobre el clip: la oyes, y es la que se trocea.\n"
+        "Arrastra el clip a tu playlist. Listo.\n\n"
+        "Controles\n"
+        "Ritmo: cuánto dura cada repetición, ajustado a tu tempo (1/4 a 1/32, T = tresillo).\n"
+        "Repeticiones: cuántas veces se repite la palabra antes de que siga la frase.\n"
+        "Subida: las repeticiones se aceleran cada vez más, como un build-up.\n"
+        "Tono: las repeticiones suben de tono, hasta la última.\n"
+        "Gate: 100 % = las repeticiones se tocan. Más bajo = golpes más cortos y secos.\n\n"
+        "Más\n"
+        "Palabra: qué palabra se trocea (o haz clic en ella en la franja). Fundido: las repeticiones suben de volumen.\n"
+        "Paneo: las repeticiones rebotan a izquierda y derecha. Salida: nivel del clip.\n\n"
+        "FX\n"
+        "Chorus, Teléfono (voz de teléfono) y Backverb (reverb invertida que sube hacia la palabra).\n"
+        "Solo colorean las repeticiones: la frase vuelve limpia.\n"
+        "Con Backverb, el clip empieza 1 tiempo antes: colócalo un tiempo antes de la palabra.\n\n"
+        "Consejos\n"
+        "Cada cambio de un control crea un clip nuevo por sí solo. Escuchar para oírlo.\n"
+        "Doble clic en un control para restablecerlo. Los clips se guardan en Music/Swell Stutter.");
     for (auto& line : StringArray::fromLines (help))
     {
         const bool heading = line.isNotEmpty() && line.length() < 18 && ! line.containsChar ('.');
@@ -368,14 +417,19 @@ HelpOverlay::HelpOverlay() : OverlayPanel ("How it works")
     addAndMakeVisible (text);
 }
 
-SettingsOverlay::SettingsOverlay() : OverlayPanel ("Settings")
+SettingsOverlay::SettingsOverlay() : OverlayPanel (swell::tr ("Settings", "Réglages", "Ajustes"))
 {
     setCardHeight (330);
+    static const auto colourNames = swell::tr ({ { "Orange", "Orange", "Naranja" }, { "Red", "Rouge", "Rojo" }, { "Pink", "Rose", "Rosa" },
+                                                 { "Purple", "Violet", "Morado" }, { "Blue", "Bleu", "Azul" }, { "Cyan", "Cyan", "Cian" },
+                                                 { "Green", "Vert", "Verde" }, { "Gold", "Or", "Oro" }, { "White", "Blanc", "Blanco" } });
+    int swatchIndex = 0;
     for (auto& s : SwellColours::swatches())
     {
         auto* b = swatchButtons.add (new TextButton());
         const Colour c (s.argb);
-        b->setTooltip (fr (s.name));
+        b->setTooltip (swatchIndex < colourNames.size() ? colourNames[swatchIndex] : fr (s.name));
+        ++swatchIndex;
         b->setColour (TextButton::buttonColourId, c);
         b->onClick = [this, c] { currentAccent = c; if (onAccent) onAccent (c); repaint(); };
         addAndMakeVisible (b);
@@ -426,8 +480,8 @@ void SettingsOverlay::paint (Graphics& g)
     OverlayPanel::paint (g);
     g.setColour (SwellColours::dim);
     g.setFont (FontOptions (13.0f));
-    g.drawText ("Colour", colourLabel, Justification::centredLeft);
-    g.drawText ("Window size", scaleLabel, Justification::centredLeft);
+    g.drawText (swell::tr ("Colour", "Couleur", "Color"), colourLabel, Justification::centredLeft);
+    g.drawText (swell::tr ("Window size", "Taille de la fenêtre", "Tamaño de la ventana"), scaleLabel, Justification::centredLeft);
 
     // repère de la sélection courante
     g.setColour (SwellColours::text);
@@ -441,7 +495,7 @@ void SettingsOverlay::paint (Graphics& g)
     g.setColour (SwellColours::dim);
     g.setFont (FontOptions (12.0f));
     auto bottom = getContentArea().removeFromBottom (36);
-    g.drawText ("Swell Stutter  v" + String (SWELL_VERSION) + fr ("  ·  by @sevyondatracks"), bottom, Justification::centredLeft);
+    g.drawText ("Swell Stutter  v" + String (SWELL_VERSION) + swell::tr ("  ·  by @sevyondatracks", "  ·  par @sevyondatracks", "  ·  por @sevyondatracks"), bottom, Justification::centredLeft);
 }
 
 // ============================================================ Zone du clip
@@ -535,11 +589,12 @@ void ClipView::paint (Graphics& g)
     {
         g.setColour (SwellColours::text);
         g.setFont (FontOptions (15.0f));
-        g.drawText ("Capture a vocal", r.withTrimmedBottom (r.getHeight() * 0.5f - 2.0f).withTrimmedTop (r.getHeight() * 0.5f - 22.0f),
+        g.drawText (swell::tr ("Capture a vocal", "Capture une voix", "Captura una voz"), r.withTrimmedBottom (r.getHeight() * 0.5f - 2.0f).withTrimmedTop (r.getHeight() * 0.5f - 22.0f),
                     Justification::centred);
         g.setColour (SwellColours::dim);
         g.setFont (FontOptions (13.0f));
-        g.drawText ("or drop a sample here, or click to load one", r.withTrimmedTop (r.getHeight() * 0.5f + 2.0f).withHeight (20.0f),
+        g.drawText (swell::tr ("or drop a sample here, or click to load one", "ou dépose un sample ici, ou clique pour en charger un",
+                               "o suelta un sample aquí, o haz clic para cargar uno"), r.withTrimmedTop (r.getHeight() * 0.5f + 2.0f).withHeight (20.0f),
                     Justification::centred);
     }
 
@@ -547,7 +602,7 @@ void ClipView::paint (Graphics& g)
     {
         g.setColour (SwellColours::dim);
         g.setFont (FontOptions (12.0f));
-        g.drawText (info.busy ? fr ("Rendering…") : info.status, r.reduced (14.0f, 7.0f).removeFromBottom (16.0f),
+        g.drawText (info.busy ? swell::tr ("Rendering…", "Rendu en cours…", "Renderizando…") : info.status, r.reduced (14.0f, 7.0f).removeFromBottom (16.0f),
                     Justification::centredLeft);
     }
 
@@ -638,37 +693,71 @@ StutterMainView::StutterMainView (StutterAudioProcessor& p, SwellLookAndFeel& l)
 {
     logoS = ImageCache::getFromMemory (BinaryData::logo_s_png, BinaryData::logo_s_pngSize);
 
-    setupKnob (rate,    ParamID::rate,    "Rate",    "How long each repeat lasts, locked to your tempo. T = triplet.");
-    setupKnob (repeats, ParamID::repeats, "Repeats", "How many times the word repeats before the phrase goes on.");
-    setupKnob (build,   ParamID::build,   "Build",   "The repeats speed up toward the end, like a build-up.");
-    setupKnob (pitch,   ParamID::pitch,   "Pitch",   "The repeats climb in pitch, up to the last one.");
-    setupKnob (gate,    ParamID::gate,    "Gate",    "100 %: repeats touch each other. Lower: shorter, drier hits.");
-    setupKnob (word,    ParamID::word,    "Word",    "Which word to chop: the 1st, 2nd, 3rd...");
-    setupKnob (output,  ParamID::output,  "Output",  "Level of the clip.");
-    setupKnob (fadeIn,  ParamID::fadeIn,  "Fade in", "The repeats start quiet and grow louder.");
-    setupKnob (pan,     ParamID::pan,     "Pan",     "The repeats bounce left and right.");
-    setupKnob (chorus,  ParamID::chorus,  "Chorus",  "Wide, doubled repeats. The phrase comes back clean.");
-    setupKnob (phone,   ParamID::phone,   "Phone",   "Telephone voice on the repeats. The phrase comes back clean.");
-    setupKnob (backverb, ParamID::backverb, "Backverb", "Reverse reverb rising into the word. The clip starts 1 beat early.");
+    using swell::tr;
+    setupKnob (rate,    ParamID::rate,    tr ("Rate", "Rythme", "Ritmo"),
+               tr ("How long each repeat lasts, locked to your tempo. T = triplet.",
+                   "La durée de chaque répétition, calée sur ton tempo. T = triolet.",
+                   "Cuánto dura cada repetición, ajustado a tu tempo. T = tresillo."));
+    setupKnob (repeats, ParamID::repeats, tr ("Repeats", "Répétitions", "Repeticiones"),
+               tr ("How many times the word repeats before the phrase goes on.",
+                   "Combien de fois le mot se répète avant que la phrase continue.",
+                   "Cuántas veces se repite la palabra antes de que siga la frase."));
+    setupKnob (build,   ParamID::build,   tr ("Build", "Montée", "Subida"),
+               tr ("The repeats speed up toward the end, like a build-up.",
+                   "Les répétitions accélèrent vers la fin, comme un build-up.",
+                   "Las repeticiones se aceleran hacia el final, como un build-up."));
+    setupKnob (pitch,   ParamID::pitch,   tr ("Pitch", "Hauteur", "Tono"),
+               tr ("The repeats climb in pitch, up to the last one.",
+                   "Les répétitions montent en hauteur, jusqu'à la dernière.",
+                   "Las repeticiones suben de tono, hasta la última."));
+    setupKnob (gate,    ParamID::gate,    "Gate",
+               tr ("100 %: repeats touch each other. Lower: shorter, drier hits.",
+                   "100 % : les répétitions se touchent. Plus bas : des coups plus courts et plus secs.",
+                   "100 %: las repeticiones se tocan. Más bajo: golpes más cortos y secos."));
+    setupKnob (word,    ParamID::word,    tr ("Word", "Mot", "Palabra"),
+               tr ("Which word to chop: the 1st, 2nd, 3rd...", "Le mot à hacher : le 1er, le 2e, le 3e...",
+                   "Qué palabra trocear: la 1.ª, la 2.ª, la 3.ª..."));
+    setupKnob (output,  ParamID::output,  tr ("Output", "Sortie", "Salida"), tr ("Level of the clip.", "Le niveau du clip.", "Nivel del clip."));
+    setupKnob (fadeIn,  ParamID::fadeIn,  tr ("Fade in", "Fondu", "Fundido"),
+               tr ("The repeats start quiet and grow louder.", "Les répétitions commencent doucement et montent en volume.",
+                   "Las repeticiones empiezan suaves y suben de volumen."));
+    setupKnob (pan,     ParamID::pan,     tr ("Pan", "Pan", "Paneo"),
+               tr ("The repeats bounce left and right.", "Les répétitions rebondissent à gauche et à droite.",
+                   "Las repeticiones rebotan a izquierda y derecha."));
+    setupKnob (chorus,  ParamID::chorus,  "Chorus",
+               tr ("Wide, doubled repeats. The phrase comes back clean.", "Des répétitions larges et doublées. La phrase revient propre.",
+                   "Repeticiones amplias y dobladas. La frase vuelve limpia."));
+    setupKnob (phone,   ParamID::phone,   tr ("Phone", "Téléphone", "Teléfono"),
+               tr ("Telephone voice on the repeats. The phrase comes back clean.",
+                   "Voix de téléphone sur les répétitions. La phrase revient propre.",
+                   "Voz de teléfono en las repeticiones. La frase vuelve limpia."));
+    setupKnob (backverb, ParamID::backverb, "Backverb",
+               tr ("Reverse reverb rising into the word. The clip starts 1 beat early.",
+                   "Reverb inversée qui monte vers le mot. Le clip commence 1 temps plus tôt.",
+                   "Reverb invertida que sube hacia la palabra. El clip empieza 1 tiempo antes."));
 
     moreButton.setClickingTogglesState (true);
-    moreButton.setTooltip ("Word, fade in, pan and output.");
+    moreButton.setTooltip (tr ("Word, fade in, pan and output.", "Mot, fondu, pan et sortie.", "Palabra, fundido, paneo y salida."));
     moreButton.onClick = [this] { setPage (moreButton.getToggleState() ? 1 : 0); };
     addAndMakeVisible (moreButton);
     fxButton.setClickingTogglesState (true);
-    fxButton.setTooltip ("Chorus, phone and backverb on the repeats.");
+    fxButton.setTooltip (tr ("Chorus, phone and backverb on the repeats.", "Chorus, téléphone et backverb sur les répétitions.",
+                             "Chorus, teléfono y backverb en las repeticiones."));
     fxButton.onClick = [this] { setPage (fxButton.getToggleState() ? 2 : 0); };
     addAndMakeVisible (fxButton);
 
     menuButton.setButtonText (String (CharPointer_UTF8 ("\xe2\x80\xa2\xe2\x80\xa2\xe2\x80\xa2")));
     menuButton.getProperties().set ("flat", true);
     menuButton.getProperties().set ("fontSize", 10.0f);
-    menuButton.setTooltip ("Load a sample, clips folder, help, settings");
+    menuButton.setTooltip (tr ("Load a sample, clips folder, help, settings", "Charger un sample, dossier des clips, aide, réglages",
+                               "Cargar un sample, carpeta de clips, ayuda, ajustes"));
     menuButton.onClick = [this] { showMainMenu(); };
     addAndMakeVisible (menuButton);
 
     presetButton.getProperties().set ("flat", true);
-    presetButton.setTooltip ("Presets. Save your own settings with Save preset.");
+    presetButton.setTooltip (tr ("Presets. Save your own settings with Save preset.",
+                                 "Presets. Garde tes propres réglages avec Enregistrer le preset.",
+                                 "Presets. Guarda tus propios ajustes con Guardar preset."));
     presetButton.onClick = [this] { showPresetMenu(); };
     addAndMakeVisible (presetButton);
 
@@ -677,12 +766,14 @@ StutterMainView::StutterMainView (StutterAudioProcessor& p, SwellLookAndFeel& l)
     clip.onDragStarted = [this] { proc.markDragged(); };
     clip.onWordClicked = [this] (int w) { proc.selectWord (w); };
     captureButton.onClick = [this] { proc.toggleCapture(); };
-    captureButton.setTooltip ("Arm, then press play in your DAW. Recording starts on the first sound and stops with playback.");
+    captureButton.setTooltip (tr ("Arm, then press play in your DAW. Recording starts on the first sound and stops with playback.",
+                                  "Arme, puis lance la lecture dans ton DAW. L'enregistrement démarre au premier son et s'arrête avec la lecture.",
+                                  "Arma y pulsa play en tu DAW. La grabación empieza con el primer sonido y se detiene con la reproducción."));
     playButton.onClick = [this] { proc.togglePreview(); };
-    playButton.setTooltip ("Listen to the clip.");
+    playButton.setTooltip (tr ("Listen to the clip.", "Écouter le clip.", "Escuchar el clip."));
     dragButton.setPrimary (true);
     dragButton.onDragOut = [this] { clip.startDrag(); };
-    dragButton.setTooltip ("Drag this into your playlist.");
+    dragButton.setTooltip (tr ("Drag this into your playlist.", "Glisse-le dans ta playlist.", "Arrástralo a tu playlist."));
     for (auto* b : { &captureButton, &playButton, &dragButton })
         addAndMakeVisible (b);
 
@@ -730,11 +821,11 @@ void StutterMainView::showMainMenu()
 {
     PopupMenu m;
     m.setLookAndFeel (&lnf);
-    m.addItem (1, "Load a sample");
-    m.addItem (2, "Open clips folder");
+    m.addItem (1, swell::tr ("Load a sample", "Charger un sample", "Cargar un sample"));
+    m.addItem (2, swell::tr ("Open clips folder", "Ouvrir le dossier des clips", "Abrir la carpeta de clips"));
     m.addSeparator();
-    m.addItem (3, "How it works");
-    m.addItem (4, "Settings");
+    m.addItem (3, swell::tr ("How it works", "Comment ça marche", "Cómo funciona"));
+    m.addItem (4, swell::tr ("Settings", "Réglages", "Ajustes"));
     m.showMenuAsync (PopupMenu::Options().withTargetComponent (menuButton), [this] (int id)
     {
         switch (id)
@@ -773,7 +864,7 @@ void StutterMainView::showPresetMenu()
         if (! list[(size_t) i].factory && ! anyUser)
         {
             m.addSeparator();
-            m.addSectionHeader ("My presets");
+            m.addSectionHeader (swell::tr ("My presets", "Mes presets", "Mis presets"));
             anyUser = true;
         }
         m.addItem (1 + i, list[(size_t) i].name, true, list[(size_t) i].name == current);
@@ -781,9 +872,9 @@ void StutterMainView::showPresetMenu()
             del.addItem (1001 + i, list[(size_t) i].name);
     }
     m.addSeparator();
-    m.addItem (2000, fr ("Save preset…"));
+    m.addItem (2000, swell::tr ("Save preset…", "Enregistrer le preset…", "Guardar preset…"));
     if (anyUser)
-        m.addSubMenu ("Delete preset", del);
+        m.addSubMenu (swell::tr ("Delete preset", "Supprimer un preset", "Eliminar preset"), del);
     m.showMenuAsync (PopupMenu::Options().withTargetComponent (presetButton), [this] (int id)
     {
         if (id >= 1 && id < 1000)        proc.loadPreset (id - 1);
@@ -795,15 +886,17 @@ void StutterMainView::showPresetMenu()
 
 void StutterMainView::askPresetName()
 {
-    auto* w = new AlertWindow ("Save preset", "Name your preset.", MessageBoxIconType::NoIcon, this);
+    auto* w = new AlertWindow (swell::tr ("Save preset", "Enregistrer le preset", "Guardar preset"),
+                               swell::tr ("Name your preset.", "Donne un nom à ton preset.", "Ponle nombre a tu preset."),
+                               MessageBoxIconType::NoIcon, this);
     w->setLookAndFeel (&lnf);
     const auto current = proc.getPresetName();
     bool isUser = false;
     for (auto& p : proc.getPresets())
         isUser = isUser || (! p.factory && p.name == current);
     w->addTextEditor ("name", isUser ? current : String(), {});
-    w->addButton ("Save", 1, KeyPress (KeyPress::returnKey));
-    w->addButton ("Cancel", 0, KeyPress (KeyPress::escapeKey));
+    w->addButton (swell::tr ("Save", "Enregistrer", "Guardar"), 1, KeyPress (KeyPress::returnKey));
+    w->addButton (swell::tr ("Cancel", "Annuler", "Cancelar"), 0, KeyPress (KeyPress::escapeKey));
     w->enterModalState (true, ModalCallbackFunction::create ([this, w] (int result)
     {
         if (result == 1)
@@ -814,7 +907,7 @@ void StutterMainView::askPresetName()
 
 void StutterMainView::chooseFile()
 {
-    chooser = std::make_unique<FileChooser> ("Choose a vocal", File(), "*.wav;*.aif;*.aiff;*.flac;*.mp3;*.m4a;*.ogg");
+    chooser = std::make_unique<FileChooser> (swell::tr ("Choose a vocal", "Choisis une voix", "Elige una voz"), File(), "*.wav;*.aif;*.aiff;*.flac;*.mp3;*.m4a;*.ogg");
     chooser->launchAsync (FileBrowserComponent::openMode | FileBrowserComponent::canSelectFiles, [this] (const FileChooser& fc)
     {
         auto f = fc.getResult();
@@ -878,7 +971,10 @@ void StutterMainView::timerCallback()
         const auto info = proc.getRenderInfo();
         clip.setInfo (info);
         const bool ready = info.file.existsAsFile();
-        clip.setTooltip (ready ? "Click a word in the strip to hear it and chop it. Drag the clip into your playlist." : String());
+        clip.setTooltip (ready ? swell::tr ("Click a word in the strip to hear it and chop it. Drag the clip into your playlist.",
+                                            "Clique un mot dans la bande pour l'entendre et le hacher. Glisse le clip dans ta playlist.",
+                                            "Haz clic en una palabra de la franja para oírla y trocearla. Arrastra el clip a tu playlist.")
+                                : String());
         playButton.setEnabled (ready);
         dragButton.setEnabled (ready);
     }
@@ -892,20 +988,23 @@ void StutterMainView::timerCallback()
     }
 
     const bool playing = proc.isPreviewPlaying();
-    const String playText = playing && ! proc.isWordPlaying() ? "Stop" : "Preview";
+    const bool clipPlaying = playing && ! proc.isWordPlaying();
+    const String playText = clipPlaying ? swell::tr ("Stop", "Stop", "Parar") : swell::tr ("Preview", "Écouter", "Escuchar");
     if (playButton.getButtonText() != playText)
         playButton.setButtonText (playText);
+    playButton.setStopIcon (clipPlaying);
     clip.setPlayhead (playing && ! proc.isWordPlaying() ? proc.getPreviewProgress() : -1.0f);
     clip.setWordPlaying (proc.isWordPlaying());
 
     ++blink;
-    String capText = "Capture";
+    String capText = swell::tr ("Capture", "Capturer", "Capturar");
     bool recording = false;
     switch (proc.getCaptureState())
     {
         case StutterAudioProcessor::CaptureState::idle:      break;
-        case StutterAudioProcessor::CaptureState::armed:     capText = (blink / 12) % 2 ? fr ("Waiting for play…") : fr ("Press play…"); break;
-        case StutterAudioProcessor::CaptureState::recording: capText = "Stop  " + String (proc.getCaptureSeconds(), 1) + " s"; recording = true; break;
+        case StutterAudioProcessor::CaptureState::armed:     capText = (blink / 12) % 2 ? swell::tr ("Waiting for play…", "En attente de play…", "Esperando play…")
+                                                                                          : swell::tr ("Press play…", "Lance la lecture…", "Pulsa play…"); break;
+        case StutterAudioProcessor::CaptureState::recording: capText = swell::tr ("Stop  ", "Stop  ", "Parar  ") + String (proc.getCaptureSeconds(), 1) + " s"; recording = true; break;
     }
     if (captureButton.getButtonText() != capText)
         captureButton.setButtonText (capText);

@@ -6,7 +6,7 @@ if(APPLE)
     set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "")
 endif()
 
-project(SwellStutter VERSION 1.2.0)
+project(SwellStutter VERSION 1.3.0)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -66,6 +66,9 @@ set(SWELL_DEFS
     SWELL_VERSION="${PROJECT_VERSION}")
 
 target_sources(SwellStutter PRIVATE ${SWELL_SOURCES})
+if(MSVC)
+    target_compile_options(SwellStutter PRIVATE /utf-8)
+endif()
 target_compile_definitions(SwellStutter PUBLIC ${SWELL_DEFS})
 target_link_libraries(SwellStutter
     PRIVATE monocypher juce::juce_cryptography juce::juce_audio_utils SwellStutterAssets
@@ -79,6 +82,9 @@ option(SWELL_BUILD_TESTS "Build offline render test" OFF)
 if(SWELL_BUILD_TESTS)
     juce_add_console_app(SwellStutterTest PRODUCT_NAME "SwellStutterTest")
     target_sources(SwellStutterTest PRIVATE Tests/StutterTest.cpp Tests/Legacy/StutterEngineV100.cpp ${SWELL_SOURCES})
+    if(MSVC)
+        target_compile_options(SwellStutterTest PRIVATE /utf-8)
+    endif()
     target_compile_definitions(SwellStutterTest PRIVATE ${SWELL_DEFS} JUCE_MODAL_LOOPS_PERMITTED=1)
     target_link_libraries(SwellStutterTest
         PRIVATE monocypher juce::juce_cryptography juce::juce_audio_utils SwellStutterAssets
