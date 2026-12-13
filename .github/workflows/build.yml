@@ -34,3 +34,27 @@ jobs:
           name: Swell-Stutter-Windows
           path: package/Windows
           if-no-files-found: error
+
+  macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure universal Mac
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release '-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64' -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0
+      - name: Build release
+        run: cmake --build build --config Release --parallel 3
+      - name: Sign and package macOS bundles
+        run: |
+          mkdir -p package
+          cd build/SwellStutter_artefacts/Release
+          for bundle in "AU/Swell Stutter.component" "VST3/Swell Stutter.vst3"; do
+            codesign --force --deep -s - "$bundle"
+            codesign --verify --deep --strict "$bundle"
+          done
+          ditto -c -k --keepParent VST3 ../../../package/Swell-Stutter-macOS-VST3.zip
+          ditto -c -k --keepParent AU ../../../package/Swell-Stutter-macOS-AU.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Swell-Stutter-macOS
+          path: package/*.zip
+          if-no-files-found: error
