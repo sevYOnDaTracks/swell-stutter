@@ -2,6 +2,7 @@
 
 #include <juce_audio_processors/juce_audio_processors.h>
 #include "Licence/SwellLicence.h"
+#include "SwellLang.h"
 #include "StutterEngine.h"
 #include <map>
 
@@ -22,7 +23,7 @@ namespace ParamID
 }
 
 #ifndef SWELL_VERSION
- #define SWELL_VERSION "1.2.0"
+ #define SWELL_VERSION "1.3.0"
 #endif
 
 // Swell Stutter : on capture une voix (ou on dépose un sample), le plugin trouve le début du mot,

@@ -11,6 +11,19 @@ jobs:
         run: cmake -S . -B build -A x64
       - name: Build VST3
         run: cmake --build build --config Release --parallel 3 --target SwellStutter_VST3
+      - name: Check static MSVC runtime (no VCRUNTIME/MSVCP dependency)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath
+          $dumpbin = (Get-ChildItem "$vs\VC\Tools\MSVC\*\bin\Hostx64\x64\dumpbin.exe" | Select-Object -First 1).FullName
+          $bins = @(Get-ChildItem build -Recurse -File -Include *.vst3,*.exe | Where-Object { $_.FullName -match '_artefacts' -and ($_.Extension -eq '.exe' -or $_.FullName -match 'x86_64-win') })
+          if ($bins.Count -eq 0) { throw "No built plugin binary found" }
+          foreach ($b in $bins) {
+            $deps = & $dumpbin /dependents $b.FullName
+            Write-Output "== $($b.FullName)"; $deps | Select-String '\.dll' | Write-Output
+            if ($deps -match 'VCRUNTIME|MSVCP|api-ms-win-crt') { throw "$($b.Name) depends on the MSVC runtime DLLs" }
+          }
       - name: Package
         shell: pwsh
         run: |

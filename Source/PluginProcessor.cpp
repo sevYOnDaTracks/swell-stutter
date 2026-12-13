@@ -49,26 +49,36 @@ juce::AudioProcessorValueTreeState::ParameterLayout StutterAudioProcessor::creat
     std::vector<std::unique_ptr<RangedAudioParameter>> p;
     auto pct = [] (float v, int) { return String (roundToInt (v * 100)) + " %"; };
 
-    p.push_back (std::make_unique<AudioParameterChoice> (ParameterID { ParamID::rate, 1 }, "Rate", rateNames(), 3));
-    p.push_back (std::make_unique<AudioParameterInt> (ParameterID { ParamID::repeats, 1 }, "Repeats", 1, 16, 4,
+    p.push_back (std::make_unique<AudioParameterChoice> (ParameterID { ParamID::rate, 1 }, swell::tr ("Rate", "Rythme", "Ritmo"), rateNames(), 3));
+    p.push_back (std::make_unique<AudioParameterInt> (ParameterID { ParamID::repeats, 1 }, swell::tr ("Repeats", "Répétitions", "Repeticiones"), 1, 16, 4,
         AudioParameterIntAttributes().withStringFromValueFunction ([] (int v, int) { return String (v) + fr (" ×"); })));
-    p.push_back (std::make_unique<AudioParameterFloat> (ParameterID { ParamID::build, 1 }, "Build",
+    p.push_back (std::make_unique<AudioParameterFloat> (ParameterID { ParamID::build, 1 }, swell::tr ("Build", "Montée", "Subida"),
         NormalisableRange<float> (0.0f, 1.0f, 0.001f), 0.0f, AudioParameterFloatAttributes().withStringFromValueFunction (pct)));
-    p.push_back (std::make_unique<AudioParameterFloat> (ParameterID { ParamID::pitch, 1 }, "Pitch",
+    p.push_back (std::make_unique<AudioParameterFloat> (ParameterID { ParamID::pitch, 1 }, swell::tr ("Pitch", "Hauteur", "Tono"),
         NormalisableRange<float> (0.0f, 12.0f, 0.1f), 0.0f,
         AudioParameterFloatAttributes().withStringFromValueFunction ([] (float v, int)
-        { return v < 0.05f ? String ("Off") : "+" + String (v, v < 10.0f ? 1 : 0) + " st"; })));
+        { return v < 0.05f ? String ("Off") : "+" + String (v, v < 10.0f ? 1 : 0) + swell::tr (" st", " dt", " st"); })));
     p.push_back (std::make_unique<AudioParameterFloat> (ParameterID { ParamID::gate, 1 }, "Gate",
         NormalisableRange<float> (0.25f, 1.0f, 0.001f), 0.85f, AudioParameterFloatAttributes().withStringFromValueFunction (pct)));
-    p.push_back (std::make_unique<AudioParameterInt> (ParameterID { ParamID::word, 1 }, "Word", 1, 32, 1,
+    p.push_back (std::make_unique<AudioParameterInt> (ParameterID { ParamID::word, 1 }, swell::tr ("Word", "Mot", "Palabra"), 1, 32, 1,
         AudioParameterIntAttributes().withStringFromValueFunction ([] (int v, int)
-        { static const char* n[] = { "1st", "2nd", "3rd" }; return v <= 3 ? String (n[v - 1]) : String (v) + "th"; })));
-    p.push_back (std::make_unique<AudioParameterFloat> (ParameterID { ParamID::output, 1 }, "Output",
+        {
+            switch (swell::language())
+            {
+                case swell::Lang::fr: return String (v) + (v == 1 ? "er" : "e");
+                case swell::Lang::es: return String (v) + swell::tr ("", "", ".º");
+                case swell::Lang::en: break;
+            }
+            static const char* n[] = { "1st", "2nd", "3rd" };
+            return v <= 3 ? String (n[v - 1]) : String (v) + "th";
+        })));
+    p.push_back (std::make_unique<AudioParameterFloat> (ParameterID { ParamID::output, 1 }, swell::tr ("Output", "Sortie", "Salida"),
         NormalisableRange<float> (-24.0f, 12.0f, 0.1f), 0.0f,
         AudioParameterFloatAttributes().withStringFromValueFunction ([] (float v, int) { return String (v, 1) + " dB"; })));
     auto amount = [] (float v, int) { return v < 0.005f ? String ("Off") : String (roundToInt (v * 100)) + " %"; };
-    for (auto [id, name] : { std::pair<const char*, const char*> { ParamID::fadeIn, "Fade in" }, { ParamID::pan, "Pan" },
-                             { ParamID::chorus, "Chorus" }, { ParamID::phone, "Phone" }, { ParamID::backverb, "Backverb" } })
+    for (auto [id, name] : { std::pair<const char*, String> { ParamID::fadeIn, swell::tr ("Fade in", "Fondu", "Fundido") },
+                             { ParamID::pan, swell::tr ("Pan", "Pan", "Paneo") }, { ParamID::chorus, "Chorus" },
+                             { ParamID::phone, swell::tr ("Phone", "Téléphone", "Teléfono") }, { ParamID::backverb, "Backverb" } })
         p.push_back (std::make_unique<AudioParameterFloat> (ParameterID { id, 1 }, name, NormalisableRange<float> (0.0f, 1.0f, 0.001f), 0.0f,
                                                             AudioParameterFloatAttributes().withStringFromValueFunction (amount)));
     return { p.begin(), p.end() };
@@ -362,19 +372,21 @@ void StutterAudioProcessor::toggleCapture()
     {
         if (captureBuffer.getNumSamples() == 0)
         {
-            setRenderStatus ("Start playback once before capturing", false);
+            setRenderStatus (swell::tr ("Start playback once before capturing", "Lance la lecture une fois avant de capturer",
+                                         "Inicia la reproducción una vez antes de capturar"), false);
             return;
         }
         captureStopRequest.store (false);
         captureDone.store (false);
         captureWrite.store (0);
         captureState.store ((int) CaptureState::armed, std::memory_order_release);
-        setRenderStatus ("Capture armed: press play in your DAW", false);
+        setRenderStatus (swell::tr ("Capture armed: press play in your DAW", "Capture armée : lance la lecture dans ton DAW",
+                                     "Captura armada: pulsa play en tu DAW"), false);
     }
     else if (state == CaptureState::armed)
     {
         captureState.store ((int) CaptureState::idle);
-        setRenderStatus ("Capture cancelled", false);
+        setRenderStatus (swell::tr ("Capture cancelled", "Capture annulée", "Captura cancelada"), false);
     }
     else
         captureStopRequest.store (true);
@@ -390,7 +402,7 @@ void StutterAudioProcessor::finishCapture()
     const int n = captureWrite.load();
     if (n < (int) (0.05 * currentSampleRate))
     {
-        setRenderStatus ("Capture too short", false);
+        setRenderStatus (swell::tr ("Capture too short", "Capture trop courte", "Captura demasiado corta"), false);
         return;
     }
     juce::AudioBuffer<float> src (2, n);
@@ -407,7 +419,7 @@ void StutterAudioProcessor::renderFromFile (const juce::File& f)
     std::unique_ptr<juce::AudioFormatReader> reader (fm.createReaderFor (f));
     if (reader == nullptr)
     {
-        setRenderStatus ("Unsupported format: " + f.getFileName(), false);
+        setRenderStatus (swell::tr ("Unsupported format: ", "Format non pris en charge : ", "Formato no compatible: ") + f.getFileName(), false);
         return;
     }
     const int len = (int) juce::jmin (reader->lengthInSamples, (juce::int64) (maxCaptureSeconds * reader->sampleRate));
@@ -434,7 +446,7 @@ void StutterAudioProcessor::renderFromBuffer (const juce::AudioBuffer<float>& so
     const auto settings = currentSettings();
     const auto key = renderKey();
     const int  rateIdx = (int) pRate->load();
-    setRenderStatus (fr ("Rendering…"), true);
+    setRenderStatus (swell::tr ("Rendering…", "Rendu en cours…", "Renderizando…"), true);
 
     auto srcCopy = (lastSource != nullptr && lastSource.get() == &source) ? lastSource
                                                                          : std::make_shared<juce::AudioBuffer<float>> (source);
@@ -508,10 +520,13 @@ void StutterAudioProcessor::renderFromBuffer (const juce::AudioBuffer<float>& so
                     renderInfo.words.push_back ({ (float) w.start / srcLen, (float) w.end / srcLen });
                 renderInfo.wordIndex = res.wordIndex;
                 lastWords = words;
-                renderInfo.status = "Word " + juce::String (juce::jmin (settings.word, res.wordsFound)) + " of "
+                renderInfo.status = swell::tr ("Word ", "Mot ", "Palabra ") + juce::String (juce::jmin (settings.word, res.wordsFound))
+                                  + swell::tr (" of ", " sur ", " de ")
                                   + juce::String (res.wordsFound) + fr ("  ·  ") + juce::String (settings.repeats) + fr (" × ")
-                                  + rateNames()[rateIdx] + " at " + juce::String (juce::roundToInt (settings.bpm)) + " BPM"
-                                  + (res.preroll > 0 ? fr ("  ·  Backverb: drop the clip 1 beat early") : juce::String());
+                                  + rateNames()[rateIdx] + swell::tr (" at ", " à ", " a ") + juce::String (juce::roundToInt (settings.bpm)) + " BPM"
+                                  + (res.preroll > 0 ? swell::tr ("  ·  Backverb: drop the clip 1 beat early",
+                                                                  "  ·  Backverb : pose le clip 1 temps plus tôt",
+                                                                  "  ·  Backverb: coloca el clip 1 tiempo antes") : juce::String());
             }
             else
             {
@@ -522,7 +537,10 @@ void StutterAudioProcessor::renderFromBuffer (const juce::AudioBuffer<float>& so
                 renderInfo.sourcePeaks.clear();
                 renderInfo.words.clear();
                 renderInfo.wordIndex = -1;
-                renderInfo.status = res.ok ? "Could not write to Music/Swell Stutter" : "No voice found in this sound";
+                renderInfo.status = res.ok ? swell::tr ("Could not write to Music/Swell Stutter", "Impossible d'écrire dans Music/Swell Stutter",
+                                                         "No se puede escribir en Music/Swell Stutter")
+                                            : swell::tr ("No voice found in this sound", "Aucune voix trouvée dans ce son",
+                                                         "No se encontró ninguna voz en este sonido");
             }
             ++renderVersion;
         }
